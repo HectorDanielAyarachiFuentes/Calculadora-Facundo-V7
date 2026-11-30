@@ -10,8 +10,8 @@
     z-index: 1050; // Un z-index alto para que esté por encima de otros elementos.
 
     .bubble-btn {
-        width: 55px;
-        height: 55px;
+        width: 52px;
+        height: 52px;
         border-radius: 50%;
         display: flex;
         align-items: center;
@@ -27,7 +27,7 @@
         }
         
         // MEJORA: Aplicar colores de fondo usando variables de tema para cada tipo de botón
-        &.btn-primary { background-color: var(--bubble-btn-primary-bg); }
+        &.btn-primary { background-color: rgba(255, 255, 255, 0.08); }
         &.btn-success { background-color: var(--bubble-btn-success-bg); }
         &.btn-secondary { background-color: var(--bubble-btn-secondary-bg); }
         &.btn-info { background-color: var(--bubble-btn-info-bg); }
