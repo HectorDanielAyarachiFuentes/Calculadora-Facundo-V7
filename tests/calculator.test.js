@@ -59,7 +59,7 @@ jest.unstable_mockModule('../js/calculadora/ui-manager.js', () => ({
 }));
 
 // Dynamic import of the module under test
-const { writeToDisplay, calculate } = await import('../js/calculadora/calculator-engine.js');
+const { writeToDisplay, calculate, handleAction } = await import('../js/calculadora/calculator-engine.js');
 const { display } = await import('../js/calculadora/dom-elements.js');
 
 describe('Calculator Engine', () => {
@@ -110,5 +110,18 @@ describe('Calculator Engine', () => {
         display.innerHTML = "123";
         writeToDisplay('del');
         expect(display.innerHTML).toBe('12');
+    });
+
+    test('handleAction toggles divide-expanded and divide-normal modes', async () => {
+        display.innerHTML = '654/2';
+        await calculate();
+        mockExecuteVisualOperation.mockClear();
+
+        await handleAction('divide-expanded');
+        expect(mockExecuteVisualOperation).toHaveBeenCalledWith('/', [1, 2], { isShortDivision: true, instant: true });
+
+        mockExecuteVisualOperation.mockClear();
+        await handleAction('divide-normal');
+        expect(mockExecuteVisualOperation).toHaveBeenCalledWith('/', [1, 2], { isShortDivision: false, instant: true });
     });
 });

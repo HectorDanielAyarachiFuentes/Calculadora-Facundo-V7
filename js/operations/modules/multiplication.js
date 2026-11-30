@@ -8,6 +8,12 @@ import { VisualOperation } from '../utils/VisualOperation.js';
 import { crearCelda, crearCeldaAnimada, esperar } from '../utils/dom-helpers.js';
 import { salida } from '../../calculadora/config.js';
 
+let activeMulRunId = 0;
+
+export function cancelMultiplicationAnimation() {
+    activeMulRunId++;
+}
+
 export class MultiplicationOperation extends VisualOperation {
     constructor(numerosAR, salida) {
         super(numerosAR, salida);
@@ -56,7 +62,7 @@ export class MultiplicationOperation extends VisualOperation {
         
         const numPartials = this.partialProducts.length;
         const numRowsForPartials = (numPartials > 1) ? numPartials + 1 : 0;
-        const alturaEnCeldas = 3.5 + numRowsForPartials + 1;
+        const alturaEnCeldas = 2 + 1 + numRowsForPartials + 1;
 
         return { width: anchuraEnCeldas, height: alturaEnCeldas };
     }
@@ -99,16 +105,11 @@ export class MultiplicationOperation extends VisualOperation {
     }
 
     async _drawStaticElements() {
+        const runId = ++activeMulRunId;
+        this._runId = runId;
         const { tamCel, tamFuente, offsetHorizontal, paddingLeft, paddingTop } = this.layoutParams;
         const { width } = this._getGridDimensions();
-        const summaryText = `${this.num1Display} × ${this.num2Display} = ${this.resultado.display}`;
-        this.salida.appendChild(crearCelda("output-grid__result--multiplication-final", summaryText, {
-            left: '15px',
-            right: '15px',
-            top: `${paddingTop}px`,
-            width: 'auto'
-        }));
-        this.yPos = paddingTop + tamCel * 1.4;
+        this.yPos = paddingTop;
 
         const fragmentOperandos = document.createDocumentFragment();
         this._dibujarNumero(fragmentOperandos, this.num1Display, this.yPos, 'output-grid__cell output-grid__cell--operando', 'color-operando');
@@ -120,21 +121,25 @@ export class MultiplicationOperation extends VisualOperation {
         this._dibujarNumero(fragmentOperandos, this.num2Display, this.yPos, 'output-grid__cell output-grid__cell--operando', 'color-operando');
         this.salida.appendChild(fragmentOperandos);
         await esperar(800);
-        
+        if (runId !== activeMulRunId) return;
         this.yPos += tamCel;
         const line1Width = Math.max(this.num1Display.length, this.num2BlockWidth) * tamCel;
         const lineLeft1 = offsetHorizontal + (width - this.rightPadding) * tamCel - line1Width + paddingLeft;
         this.salida.appendChild(crearCelda("output-grid__line", "", { left: `${lineLeft1}px`, top: `${this.yPos}px`, width: `${line1Width}px`, height: `2px` }));
         this.yPos += tamCel * 0.2;
         await esperar(500);
+        if (runId !== activeMulRunId) return;
     }
 
     async _animateSteps() {
+        const runId = this._runId;
+        if (runId !== activeMulRunId) return;
         const { tamCel, tamFuente, offsetHorizontal, paddingLeft } = this.layoutParams;
         const { width } = this._getGridDimensions();
 
         if (this.partialProducts.length > 1) {
             for (const [index, { product, offset }] of this.partialProducts.reverse().entries()) {
+                if (runId !== activeMulRunId) return;
                 const fragmentParcial = document.createDocumentFragment();
                 const colorClass = this.coloresParciales[index % this.coloresParciales.length];
                 
@@ -154,8 +159,9 @@ export class MultiplicationOperation extends VisualOperation {
                     fragmentParcial.appendChild(crearCeldaAnimada('output-grid__cell output-grid__cell--shift-zero', '0', { left: `${zeroLeft}px`, top: `${this.yPos}px`, width: `${tamCel}px`, height: `${tamCel}px`, fontSize: `${tamFuente * 0.85}px` }, (product.length + z) * 40));
                 }
                 this.salida.appendChild(fragmentParcial);
-                this.yPos += tamCel; 
+                this.yPos += tamCel;
                 await esperar(1200);
+                if (runId !== activeMulRunId) return;
             }
 
             const line2Width = Math.max(this.resultado.display.length, this.partialsBlockWidth) * tamCel;
@@ -163,6 +169,7 @@ export class MultiplicationOperation extends VisualOperation {
             this.salida.appendChild(crearCelda("output-grid__line", "", { left: `${lineLeft2}px`, top: `${this.yPos}px`, width: `${line2Width}px`, height: `2px` }));
             this.yPos += tamCel * 0.2;
             await esperar(500);
+            if (runId !== activeMulRunId) return;
         } else if (this.partialProducts.length === 1 && this.numerosAR[1][0].replace(/0/g, '').length > 0) {
             this.yPos += tamCel;
         }
@@ -170,6 +177,7 @@ export class MultiplicationOperation extends VisualOperation {
     }
 
     _drawResult() {
+        if (this._runId !== activeMulRunId) return;
         const fragmentResultado = document.createDocumentFragment();
         this._dibujarNumero(fragmentResultado, this.resultado.display, this.yPosResultado, 'output-grid__cell output-grid__cell--cociente', 'color-resultado', true);
         this.salida.appendChild(fragmentResultado);
@@ -179,4 +187,30 @@ export class MultiplicationOperation extends VisualOperation {
 export async function multiplica(numerosAR) {
     const op = new MultiplicationOperation(numerosAR, salida);
     await op.execute();
+}
+/**
+ * Devuelve los productos parciales expandidos en formato compatible con SumaOperation.
+ * @param {Array<[string, number]>} numerosAR - Los operandos de la multiplicación.
+ * @returns {Array<[string, number]>}
+ */
+export function getMultiplicationPartialSumOperands(numerosAR) {
+    const [num1, numDec1] = numerosAR[0];
+    const [num2, numDec2] = numerosAR[1];
+    const totalDecimales = numDec1 + numDec2;
+
+    const partials = [...num2]
+        .map((digit, index) => {
+            const product = (BigInt(num1) * BigInt(digit)).toString();
+            const offset = num2.length - 1 - index;
+            return { product, offset, digit };
+        })
+        .filter((p) => p.digit !== '0')
+        .reverse();
+
+    if (partials.length < 2) return [];
+
+    return partials.map(({ product, offset }) => [
+        product + '0'.repeat(offset),
+        totalDecimales
+    ]);
 }

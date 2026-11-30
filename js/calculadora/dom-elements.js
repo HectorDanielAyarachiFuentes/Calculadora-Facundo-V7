@@ -21,3 +21,5 @@ export const botNor = botNorElement;
 export const keyboardButtons = document.querySelectorAll('.keyboard__button');
 export const calculatorContainer = contenedorElement;
 export const keyboardContainer = document.getElementById('cuerpoteclado');
+export const botMulSum = document.getElementById('botmulsum');
+

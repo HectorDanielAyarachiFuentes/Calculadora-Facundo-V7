@@ -33,6 +33,7 @@ const {
     ModuloOperation,
     PotenciaOperation,
     SquareRootOperation,
+    getMultiplicationPartialSumOperands,
     desFacPri,
     logaritmo,
     logaritmoLog,
@@ -87,6 +88,13 @@ describe('Mathematical operations and helpers', () => {
         const mulDec = new MultiplicationOperation(parsearNumeros('1,5x0,4', 'x'), salida);
         await mulDec.execute();
         expect(mulDec.resultado.display).toBe('0,60');
+
+        const partialOperands = getMultiplicationPartialSumOperands(parsearNumeros('13970x327', 'x'));
+        expect(partialOperands.length).toBe(3);
+        const partialSum = new SumaOperation(partialOperands, salida);
+        await partialSum.execute();
+        expect(partialSum.resultado.display).toBe('4568190');
+        expect(salida.querySelectorAll('.output-grid__cell--resto').length).toBeGreaterThan(0);
     });
 
     test('DivisionOperation calculates normal and short division accurately', async () => {

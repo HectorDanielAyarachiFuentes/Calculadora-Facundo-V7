@@ -9,6 +9,7 @@ import { display, salida } from './dom-elements.js';
 // --- Estado del Módulo ---
 let divext = false;
 let lastDivisionState = { operacionInput: '', numerosAR: null, tipo: '' };
+let lastMultiplicationState = { operacionInput: '', partialOperands: [], showingSum: false };
 const errorHandler = new ErrorHandlerCentralized(salida); // Instancia única
 
 /**
@@ -21,6 +22,7 @@ export function writeToDisplay(t) {
     const hasBinaryOperator = /[+\-x/%^]/.test(currentDisplay.slice(currentDisplay.startsWith('-') ? 1 : 0).replace(/^[0-9,]+/, ''));
 
     if (t === "c") {
+        operations.cancelAllAnimations?.();
         display.innerHTML = "0";
     } else if (t === "del") {
         display.innerHTML = currentDisplay.slice(0, -1) || "0";
@@ -40,9 +42,11 @@ export function writeToDisplay(t) {
     }
     
     UIManager.updateKeyboardState(display.innerHTML);
-    UIManager.updateDivisionButtons(false, divext); 
+    UIManager.updateDivisionButtons(false, divext);
+    UIManager.updateMultiplicationSumButton?.(false, false);
     if (t === 'c') {
         lastDivisionState = { operacionInput: '', numerosAR: null, tipo: '' };
+        lastMultiplicationState = { operacionInput: '', partialOperands: [], showingSum: false };
     }
 }
 
@@ -90,6 +94,13 @@ export async function calculate(addToHistory = true, options = {}) {
     }
     
     UIManager.updateDivisionButtons(operador === '/' && operationSuccess, divext);
+    if (operador === 'x' && operationSuccess) {
+        const partialOperands = operations.getMultiplicationPartialSumOperands?.(numerosAR) || [];
+        lastMultiplicationState = { operacionInput: entrada, partialOperands, showingSum: false };
+        UIManager.updateMultiplicationSumButton?.(partialOperands.length > 1, false);
+    } else {
+        UIManager.updateMultiplicationSumButton?.(false, false);
+    }
 
     if (addToHistory && operationSuccess) {
         HistoryManager.add({ input: entrada, visualHtml: salida.innerHTML });
@@ -200,9 +211,20 @@ export async function handleAction(action) {
         case 'clear': writeToDisplay('c'); break;
         case 'delete': writeToDisplay('del'); break;
         case 'hide-screen':
-            operations.cancelDivisionAnimation?.();
+            operations.cancelAllAnimations?.(); operations.cancelDivisionAnimation?.();
             UIManager.showKeyboardScreen();
             UIManager.updateKeyboardState(display.innerHTML);
+            break;
+        case 'multiplication-sum':
+            if (lastMultiplicationState.partialOperands.length > 1) {
+                lastMultiplicationState.showingSum = !lastMultiplicationState.showingSum;
+                UIManager.updateMultiplicationSumButton?.(true, lastMultiplicationState.showingSum);
+                if (lastMultiplicationState.showingSum) {
+                    await operations.executeVisualOperation('+', lastMultiplicationState.partialOperands);
+                } else {
+                    await reExecuteOperationFromHistory(lastMultiplicationState.operacionInput);
+                }
+            }
             break;
         case 'divide-expanded':
         case 'divide-normal':

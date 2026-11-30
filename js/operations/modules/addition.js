@@ -8,6 +8,12 @@ import { crearCelda, crearFlechaLlevada, esperar } from '../utils/dom-helpers.js
 import { VisualOperation } from '../utils/VisualOperation.js';
 import { salida } from '../../calculadora/config.js';
 
+let activeSumRunId = 0;
+
+export function cancelAdditionAnimation() {
+    activeSumRunId++;
+}
+
 export class SumaOperation extends VisualOperation {
     constructor(numerosAR, salida) {
         super(numerosAR, salida);
@@ -42,12 +48,15 @@ export class SumaOperation extends VisualOperation {
     }
 
     async _animateSteps() {
+        const runId = ++activeSumRunId;
+        this._runId = runId;
         let carry = 0;
         const topPosSumaIntermedia = this.layoutParams.paddingTop + 0.1 * this.layoutParams.tamCel;
         const topPosLlevada = this.layoutParams.paddingTop + 1.1 * this.layoutParams.tamCel;
         this.sumasIntermediasData = [];
 
         for (let i = this.longitudMaximaTotal - 1; i >= 0; i--) {
+            if (runId !== activeSumRunId) return;
             let sumaColumna = carry;
             this.operandosParaCalcular.forEach(n => sumaColumna += parseInt(n[i] || '0'));
 
@@ -65,9 +74,8 @@ export class SumaOperation extends VisualOperation {
             const leftPosTemp = centroDeColumna - (anchoCeldaTemp / 2);
             const celdaTemp = crearCelda("output-grid__cell output-grid__cell--suma-intermedia", sumaStr, { left: `${leftPosTemp}px`, top: `${topPosSumaIntermedia}px`, width: `${anchoCeldaTemp}px`, height: `${this.layoutParams.tamCel}px`, fontSize: `${this.layoutParams.tamFuente * 0.8}px` });
             this.salida.appendChild(celdaTemp);
-            await esperar(1500);
-            celdaTemp.remove();
-            this.sumasIntermediasData.push({ value: sumaStr, x: leftPosTemp, width: anchoCeldaTemp });
+            await esperar(450);
+            if (runId !== activeSumRunId) return;
 
             if (newCarry > 0) {
                 const carryDigitsToRight = digitsToTheRight + 1;
@@ -86,22 +94,18 @@ export class SumaOperation extends VisualOperation {
                 this.salida.appendChild(flecha);
             }
             carry = newCarry;
-            await esperar(500);
+            await esperar(350);
+            if (runId !== activeSumRunId) return;
         }
     }
 
+    _drawResult() {
+        if (this._runId !== activeSumRunId) return;
+        super._drawResult();
+    }
+
     async _finalize() {
-        await esperar(100);
-        const topPosSumaIntermedia = this.layoutParams.paddingTop + 0.1 * this.layoutParams.tamCel;
-        this.sumasIntermediasData.forEach(data => {
-            const celdaFinal = crearCelda("output-grid__cell output-grid__cell--suma-intermedia", data.value, { left: `${data.x}px`, top: `${topPosSumaIntermedia}px`, width: `${data.width}px`, height: `${this.layoutParams.tamCel}px`, fontSize: `${this.layoutParams.tamFuente * 0.8}px` });
-            celdaFinal.style.opacity = '0';
-            this.salida.appendChild(celdaFinal);
-            setTimeout(() => {
-                celdaFinal.style.transition = 'opacity 0.5s ease-in';
-                celdaFinal.style.opacity = '1';
-            }, 100);
-        });
+        // Las sumas intermedias y llevadas permanecen visibles en su columna desde cada paso
     }
 }
 

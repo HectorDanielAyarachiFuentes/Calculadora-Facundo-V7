@@ -7,6 +7,7 @@ import {
     divVolver,
     botExp,
     botNor,
+    botMulSum,
     calculatorContainer,
     keyboardContainer
 } from './dom-elements.js';
@@ -46,6 +47,25 @@ export function updateDivisionButtons(isDivisionValid, isDivext) {
         botNor.style.display = "none";
     }
 }
+
+/**
+ * Muestra u oculta el botón para ver la suma con llevadas de una multiplicación.
+ * @param {boolean} isVisible - Indica si la multiplicación tiene 2 o más productos parciales.
+ * @param {boolean} [showingSum=false] - Indica si actualmente se está mostrando la suma.
+ */
+export function updateMultiplicationSumButton(isVisible, showingSum = false) {
+    if (!botMulSum) return;
+    if (isVisible) {
+        botMulSum.style.display = "flex";
+        botMulSum.innerHTML = showingSum
+            ? '<i class="fa-solid fa-xmark" aria-hidden="true"></i><span>Ver Multiplicación</span>'
+            : '<i class="fa-solid fa-plus" aria-hidden="true"></i><span>Ver Suma</span>';
+        botMulSum.setAttribute('aria-label', showingSum ? 'Volver a ver la multiplicación' : 'Ver suma de productos parciales con llevadas');
+    } else {
+        botMulSum.style.display = "none";
+    }
+}
+
 
 /**
  * Habilita o deshabilita los botones del teclado según el estado del display.
@@ -209,5 +229,6 @@ export function init() {
     display.innerHTML = '0';
     updateKeyboardState('0');
     updateDivisionButtons(false, false);
+    updateMultiplicationSumButton(false, false);
     calculatorContainer.style.opacity = "1";
 }

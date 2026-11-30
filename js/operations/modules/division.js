@@ -609,12 +609,7 @@ export class DivisionOperation extends VisualOperation {
             xBloqueDerecho = offsetHorizontal + (anchoIzquierdo + separatorWidth) * tamCel + paddingLeft;
         }
         
-        let headerTop = paddingTop;
-        if (!this.isShortDivision) {
-            const resultadoFinal = `${this.dividendoStr} ÷ ${this.divisorStr} = ${cociente}`;
-            this.salida.appendChild(crearCelda("output-grid__result--division-final", resultadoFinal, {}));
-            headerTop += 50;
-        }
+        const headerTop = paddingTop;
 
         const headerFragment = document.createDocumentFragment();
         drawHeader(headerFragment, { 

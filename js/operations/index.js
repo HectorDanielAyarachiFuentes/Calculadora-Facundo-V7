@@ -30,10 +30,10 @@ export * from './utils/parsers.js';
 export * from './modules/modulo.js'; // Exportar la nueva operación
 
 // --- FÁBRICA DE OPERACIONES (NUEVO) ---
-import { SumaOperation } from './modules/addition.js';
+import { SumaOperation, cancelAdditionAnimation } from './modules/addition.js';
 import { RestaOperation } from './modules/subtraction.js';
-import { MultiplicationOperation } from './modules/multiplication.js';
-import { DivisionOperation } from './modules/division.js';
+import { MultiplicationOperation, cancelMultiplicationAnimation } from './modules/multiplication.js';
+import { DivisionOperation, cancelDivisionAnimation } from './modules/division.js';
 import { ModuloOperation } from './modules/modulo.js';
 import { PotenciaOperation } from './modules/potencia.js';
 import { SquareRootOperation } from './modules/square-root.js';
@@ -60,7 +60,14 @@ const operationClassMap = {
  * @param {object} [options={}] - Opciones adicionales, como `isShortDivision`.
  * @returns {Promise<boolean>} - `true` si la operación se ejecutó, `false` si hubo un error de validación.
  */
+export function cancelAllAnimations() {
+    cancelAdditionAnimation();
+    cancelMultiplicationAnimation();
+    cancelDivisionAnimation();
+}
+
 export async function executeVisualOperation(operator, numerosAR, options = {}) {
+    cancelAllAnimations();
     const OperationClass = operationClassMap[operator];
     if (!OperationClass) {
         errorHandler.mostrarError('invalidOperation');

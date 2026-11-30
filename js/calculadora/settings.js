@@ -8,7 +8,7 @@ class SettingsManager {
     constructor() {
         this.SETTINGS_KEY = 'calculator_settings';
         this.defaultSettings = {
-            animationSpeed: 1,      // 1 = normal, 0.5 = fast, 2 = slow
+            animationSpeed: 0,      // 1 = normal, 0.5 = fast, 2 = slow
             soundEffectsEnabled: true,
             hapticFeedbackEnabled: true,
             glitchEffectEnabled: true,
