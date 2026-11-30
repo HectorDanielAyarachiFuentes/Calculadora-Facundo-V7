@@ -35,8 +35,8 @@
 
     // En móvil, los hacemos un poco más pequeños.
     @include mobile {
-        width: 44px;
-        height: 44px;
+        width: 42px;
+        height: 42px;
     }
     @include tablet {
         width: 48px;
@@ -103,8 +103,8 @@
     &:hover i { transform: rotate(30deg); }
     
     @include mobile {
-        top: 70px;
-        right: 10px;
-        font-size: 1.4rem;
+        top: 10px;
+        right: 62px;
+        font-size: 1.25rem;
     }
 }
