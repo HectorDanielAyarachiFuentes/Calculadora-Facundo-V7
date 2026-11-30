@@ -1781,11 +1781,11 @@ html[data-theme=light] header[role=banner] .subtitle a:hover {
     box-shadow: none;
   }
   .calculator-container > section:first-of-type {
-    flex-grow: 0;
+    flex-grow: 1;
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
-    min-height: 92px;
+    min-height: 110px;
   }
   .calculator-container > section:last-of-type {
     flex-shrink: 0;
@@ -1846,12 +1846,12 @@ html[data-theme=light] header[role=banner] .subtitle a:hover {
 }
 @media (min-width: 601px) and (max-width: 1024px) {
   .display {
-    flex-grow: 0;
-    height: clamp(82px, 10.5dvh, 112px);
-    min-height: 80px;
-    margin-bottom: 14px;
-    padding: 12px 24px;
-    font-size: clamp(2.5rem, 5.2vw, 3.4rem);
+    flex-grow: 1;
+    height: auto;
+    min-height: 110px;
+    margin-bottom: 16px;
+    padding: 16px 24px;
+    font-size: clamp(2.8rem, 5.8vw, 3.8rem);
     border-radius: 22px;
   }
 }
@@ -1882,9 +1882,8 @@ html[data-theme=light] header[role=banner] .subtitle a:hover {
     max-width: 100%;
     margin: 0;
     aspect-ratio: unset;
-    height: auto;
-    flex: 1 1 auto;
-    min-height: 58dvh;
+    height: 58dvh;
+    flex-shrink: 0;
     background-color: transparent !important;
     box-shadow: none !important;
     border-radius: 24px;
