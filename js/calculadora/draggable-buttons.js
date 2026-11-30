@@ -11,7 +11,7 @@ const STORAGE_KEY_PREFIX = 'draggable_pos_';
 const DRAG_THRESHOLD = 5; // Píxeles a mover antes de que comience un arrastre
 
 // --- Manejadores Globales de Arrastre ---
-function onMouseMove(e) {
+function onPointerMove(e) {
     const activeDraggable = draggables.find(d => d.isDragging);
     if (!activeDraggable) return;
 
@@ -50,7 +50,7 @@ function onMouseMove(e) {
     }
 }
 
-function onMouseUp() {
+function onPointerUp() {
     const activeDraggable = draggables.find(d => d.isDragging);
     if (!activeDraggable) return;
 
@@ -62,7 +62,8 @@ function onMouseUp() {
         savePosition(activeDraggable);
     }
 
-    document.removeEventListener('mousemove', onMouseMove);
+    document.removeEventListener('pointermove', onPointerMove);
+    document.removeEventListener('pointercancel', onPointerUp);
 }
 
 // --- Gestión de Posición ---
@@ -143,13 +144,13 @@ export function initDraggableButtons() {
         loadPosition(draggable);
 
         // --- Event Listeners ---
-        element.addEventListener('mousedown', (e) => {
+        element.addEventListener('pointerdown', (e) => {
             // Prevenir arrastre si el menú principal está abierto
             if (draggable.type === 'collapse-toggle' && mainOptionsCollapseEl.classList.contains('show')) {
                 return;
             }
             // Prevenir arrastre con clic derecho
-            if (e.button !== 0) return;
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
 
             draggable.isDragging = true;
             draggable.hasDragged = false;
@@ -160,8 +161,9 @@ export function initDraggableButtons() {
             draggable.offsetX = e.clientX - rect.left;
             draggable.offsetY = e.clientY - rect.top;
 
-            document.addEventListener('mousemove', onMouseMove);
-            document.addEventListener('mouseup', onMouseUp, { once: true });
+            document.addEventListener('pointermove', onPointerMove);
+            document.addEventListener('pointerup', onPointerUp, { once: true });
+            document.addEventListener('pointercancel', onPointerUp, { once: true });
         });
 
         element.addEventListener('click', (e) => {

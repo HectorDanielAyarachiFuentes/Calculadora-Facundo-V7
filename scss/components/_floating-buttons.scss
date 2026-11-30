@@ -19,6 +19,7 @@
     color: #f8fafc;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
     cursor: grab;
+    touch-action: none;
     transition: transform 0.2s ease-out, box-shadow 0.2s ease-out, background-color 0.2s, border-color 0.2s, top 0.3s ease, left 0.3s ease;
 
     &:hover {
@@ -40,13 +41,13 @@
     }
 
     @include tablet {
-        width: 76px;
-        height: 76px;
+        width: clamp(80px, 13.5vw, 112px);
+        height: clamp(80px, 13.5vw, 112px);
     }
 
     @include mobile {
-        width: 50px;
-        height: 50px;
+        width: 54px;
+        height: 54px;
     }
 }
 
@@ -59,11 +60,11 @@
     }
 
     @include tablet {
-        font-size: 2rem;
+        font-size: clamp(2.2rem, 3.6vw, 2.9rem);
     }
 
     @include mobile {
-        font-size: 1.35rem;
+        font-size: 1.45rem;
     }
 }
 
@@ -80,15 +81,15 @@
     }
 
     @include tablet {
-        top: 16px;
+        top: 20px;
         right: 20px;
-        svg { width: 38px; height: 38px; }
+        svg { width: clamp(42px, 6.2vw, 52px); height: clamp(42px, 6.2vw, 52px); }
     }
 
     @include mobile {
         top: 10px;
         right: 10px;
-        svg { width: 24px; height: 24px; }
+        svg { width: 26px; height: 26px; }
     }
 }
 
@@ -104,15 +105,15 @@
     &:hover i { transform: rotate(25deg); }
 
     @include tablet {
-        top: 16px;
-        right: 108px;
-        font-size: 2rem;
+        top: 20px;
+        right: calc(32px + clamp(80px, 13.5vw, 112px));
+        font-size: clamp(2.2rem, 3.6vw, 2.9rem);
     }
 
     @include mobile {
         top: 10px;
-        right: 68px;
-        font-size: 1.35rem;
+        right: 72px;
+        font-size: 1.45rem;
     }
 }
 

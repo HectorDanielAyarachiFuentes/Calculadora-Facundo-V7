@@ -4,9 +4,19 @@ header[role="banner"] {
     text-align: center;
     margin-top: 0;
 
+    @media (min-width: 601px) and (max-width: 1024px) {
+        padding: 16px calc(clamp(80px, 13.5vw, 112px) * 2 + 44px) 10px calc(clamp(80px, 13.5vw, 112px) + 32px);
+        margin-bottom: 14px;
+        min-height: clamp(104px, 14vw, 132px);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
     @media (max-width: 600px) {
         padding: 10px 15px 0;
-        margin-bottom: 12px;
+        margin-bottom: 10px;
         flex-shrink: 0;
     }
 
@@ -36,12 +46,12 @@ header[role="banner"] {
 
         @media (min-width: 601px) and (max-width: 1024px) {
             .header-kicker {
-                font-size: 1.15rem;
-                letter-spacing: 0.32em;
-                margin-bottom: 4px;
+                font-size: clamp(1rem, 2.1vw, 1.35rem);
+                letter-spacing: 0.34em;
+                margin-bottom: 6px;
             }
             .header-brand {
-                font-size: 2.65rem;
+                font-size: clamp(2.1rem, 5vw, 3.3rem);
                 letter-spacing: 0.08em;
             }
         }
@@ -75,6 +85,11 @@ header[role="banner"] {
                 color: #4de89d;
                 border-bottom-color: #4de89d;
             }
+        }
+
+        @media (min-width: 601px) and (max-width: 1024px) {
+            font-size: clamp(0.88rem, 1.6vw, 1.05rem);
+            margin-top: 8px;
         }
 
         @media (max-width: 600px) {

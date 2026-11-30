@@ -39,6 +39,24 @@
             font-size: 1.2rem;
         }
     }
+
+    @include tablet {
+        top: 20px;
+        left: 20px;
+
+        .bubble-btn {
+            width: clamp(80px, 13.5vw, 112px);
+            height: clamp(80px, 13.5vw, 112px);
+        }
+
+        .bubble-sub {
+            width: 64px;
+            height: 64px;
+            i {
+                font-size: 1.65rem;
+            }
+        }
+    }
     
     @include mobile {
         --floating-btn-margin-mobile: 10px;
@@ -48,9 +66,9 @@
 
         // MEJORA: Unificar el tamaño de todos los botones de burbuja para consistencia en móvil.
         // El tamaño de .bubble-main se gestiona en _floating-buttons.scss
-        .bubble-btn, .bubble-sub { width: 48px; height: 48px; }
+        .bubble-btn, .bubble-sub { width: 54px; height: 54px; }
         .bubble-btn i {
-            font-size: 1.4rem; // Ajustar el tamaño del ícono al nuevo tamaño del botón
+            font-size: 1.45rem; // Ajustar el tamaño del ícono al nuevo tamaño del botón
         }
 
         // MEJORA UX/UI: Animación de expansión para los sub-botones.
