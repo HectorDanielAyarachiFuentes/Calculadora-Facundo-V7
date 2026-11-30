@@ -5,7 +5,7 @@
 "use strict";
 
 import { VisualOperation } from '../utils/VisualOperation.js';
-import { crearCelda } from '../utils/dom-helpers.js';
+import { renderOutputCard } from '../utils/dom-helpers.js';
 import { salida } from '../../calculadora/config.js';
 import { ErrorHandlerCentralized } from '../../calculadora/error-handler-centralized.js';
 
@@ -75,14 +75,12 @@ export class SenoOperation extends VisualOperation {
             return false;
         }
 
-        this._calculateLayout();
-        const { tamCel, tamFuente, offsetHorizontal, paddingLeft, paddingTop } = this.layoutParams;
-        const yPos = paddingTop + tamCel * 2; // Centrado verticalmente
-        const fullExpression = `sin(${this.operando}°) = ${this.resultado.display}`;
-        
-        this.salida.appendChild(crearCelda('output-grid__cell output-grid__result--simple', fullExpression, {
-            left: `${offsetHorizontal + paddingLeft + tamCel}px`, top: `${yPos}px`, fontSize: `${tamFuente}px`, width: 'auto', height: `${tamCel}px`, whiteSpace: 'nowrap'
-        }));
+        renderOutputCard(this.salida, {
+            badge: 'Seno Trigonométrico',
+            leftExpr: `sin(${this.operando}°)`,
+            resultText: this.resultado.display,
+            hint: `Ángulo: ${this.operando}° (${(parseFloat(this.operando.replace(',', '.')) * (Math.PI / 180)).toFixed(4).replace('.', ',')} rad)`
+        });
 
         return true;
     }

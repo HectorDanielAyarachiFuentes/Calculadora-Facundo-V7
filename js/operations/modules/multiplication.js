@@ -38,7 +38,7 @@ export class MultiplicationOperation extends VisualOperation {
         // Dimensiones para el layout
         this.maxPartialProductWidth = this.partialProducts.reduce((max, p) => Math.max(max, p.product.length + p.offset), 0);
         this.rightPadding = 1;
-        this.signPadding = 1;
+        this.signPadding = 0;
         this.num2BlockWidth = this.num2Display.length + this.signPadding + 1;
         this.partialsBlockWidth = (this.partialProducts.length > 1) ? this.maxPartialProductWidth + this.signPadding + 1 : this.maxPartialProductWidth;
     }
@@ -56,7 +56,7 @@ export class MultiplicationOperation extends VisualOperation {
         
         const numPartials = this.partialProducts.length;
         const numRowsForPartials = (numPartials > 1) ? numPartials + 1 : 0;
-        const alturaEnCeldas = 2 + 1 + numRowsForPartials + 1;
+        const alturaEnCeldas = 3.5 + numRowsForPartials + 1;
 
         return { width: anchuraEnCeldas, height: alturaEnCeldas };
     }
@@ -101,7 +101,14 @@ export class MultiplicationOperation extends VisualOperation {
     async _drawStaticElements() {
         const { tamCel, tamFuente, offsetHorizontal, paddingLeft, paddingTop } = this.layoutParams;
         const { width } = this._getGridDimensions();
-        this.yPos = paddingTop;
+        const summaryText = `${this.num1Display} × ${this.num2Display} = ${this.resultado.display}`;
+        this.salida.appendChild(crearCelda("output-grid__result--multiplication-final", summaryText, {
+            left: '15px',
+            right: '15px',
+            top: `${paddingTop}px`,
+            width: 'auto'
+        }));
+        this.yPos = paddingTop + tamCel * 1.4;
 
         const fragmentOperandos = document.createDocumentFragment();
         this._dibujarNumero(fragmentOperandos, this.num1Display, this.yPos, 'output-grid__cell output-grid__cell--operando', 'color-operando');
@@ -131,7 +138,7 @@ export class MultiplicationOperation extends VisualOperation {
                 const fragmentParcial = document.createDocumentFragment();
                 const colorClass = this.coloresParciales[index % this.coloresParciales.length];
                 
-                if (index === 1) {
+                if (index === this.partialProducts.length - 1) {
                     const signPlusCol = width - this.rightPadding - this.maxPartialProductWidth - this.signPadding - 1;
                     const signPlusLeft = offsetHorizontal + signPlusCol * tamCel + paddingLeft;
                     fragmentParcial.appendChild(crearCeldaAnimada("output-grid__cell output-grid__cell--signo color-signo", "+", { left: `${signPlusLeft}px`, top: `${this.yPos}px`, width: `${tamCel}px`, height: `${tamCel}px`, fontSize: `${tamFuente}px` }));
@@ -141,6 +148,10 @@ export class MultiplicationOperation extends VisualOperation {
                 for (let j = 0; j < product.length; j++) {
                     const leftPos = offsetHorizontal + (startCol + j) * tamCel + paddingLeft;
                     fragmentParcial.appendChild(crearCeldaAnimada(`output-grid__cell output-grid__cell--producto-parcial ${colorClass}`, product[j], { left: `${leftPos}px`, top: `${this.yPos}px`, width: `${tamCel}px`, height: `${tamCel}px`, fontSize: `${tamFuente}px` }, j * 50));
+                }
+                for (let z = 0; z < offset; z++) {
+                    const zeroLeft = offsetHorizontal + (startCol + product.length + z) * tamCel + paddingLeft;
+                    fragmentParcial.appendChild(crearCeldaAnimada('output-grid__cell output-grid__cell--shift-zero', '0', { left: `${zeroLeft}px`, top: `${this.yPos}px`, width: `${tamCel}px`, height: `${tamCel}px`, fontSize: `${tamFuente * 0.85}px` }, (product.length + z) * 40));
                 }
                 this.salida.appendChild(fragmentParcial);
                 this.yPos += tamCel; 

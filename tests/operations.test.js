@@ -94,9 +94,22 @@ describe('Mathematical operations and helpers', () => {
         await divNormal.execute();
         expect(divNormal.resultado.display).toBe('0.25');
 
+        const divExactDecimal = new DivisionOperation(parsearNumeros('65/2', '/'), salida, false);
+        await divExactDecimal.execute();
+        expect(divExactDecimal.resultado.display).toBe('32.5');
+        const broughtDown = Array.from(salida.querySelectorAll('.output-grid__cell--bajado')).map(el => el.textContent);
+        expect(broughtDown).toEqual(['5', '0']);
+
         const divShort = new DivisionOperation(parsearNumeros('100/4', '/'), salida, true);
         await divShort.execute();
         expect(divShort.resultado.display).toBe('25');
+
+        const divSmaller = new DivisionOperation(parsearNumeros('365/6659', '/'), salida, false, { instant: true });
+        await divSmaller.execute();
+        expect(divSmaller.resultado.display).toBe('0.05');
+        expect(salida.querySelectorAll('.output-grid__cell--dividendo').length).toBeGreaterThan(0);
+        expect(salida.querySelectorAll('.output-grid__cell--divisor').length).toBeGreaterThan(0);
+        expect(salida.querySelectorAll('.output-grid__cell--cociente').length).toBeGreaterThan(0);
     });
 
     test('ModuloOperation and PotenciaOperation calculate expected results', async () => {

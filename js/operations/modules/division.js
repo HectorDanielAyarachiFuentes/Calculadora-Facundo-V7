@@ -11,6 +11,51 @@ import { salida, errorMessages } from '../../calculadora/config.js';
 // Configuración
 const DECIMAL_PLACES = 2; // Número de decimales a calcular en la división extendida
 
+let activeDivisionRunId = 0;
+let isAnimatingDivision = false;
+let skipCurrentAnimation = false;
+const resolveWaiters = new Set();
+
+function flushWaiters() {
+    resolveWaiters.forEach((done) => done());
+    resolveWaiters.clear();
+}
+
+function waitStep(ms, runId) {
+    if (skipCurrentAnimation || runId !== activeDivisionRunId) {
+        return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+        let settled = false;
+        const done = () => {
+            if (settled) return;
+            settled = true;
+            resolveWaiters.delete(done);
+            resolve();
+        };
+        resolveWaiters.add(done);
+        esperar(ms).then(done);
+    });
+}
+
+export function isDivisionAnimating() {
+    return isAnimatingDivision;
+}
+
+export function finishDivisionAnimationNow() {
+    if (!isAnimatingDivision) return false;
+    skipCurrentAnimation = true;
+    flushWaiters();
+    return true;
+}
+
+export function cancelDivisionAnimation() {
+    activeDivisionRunId++;
+    isAnimatingDivision = false;
+    skipCurrentAnimation = false;
+    flushWaiters();
+}
+
 /**
  * Función de cálculo que genera un array de todos los elementos a dibujar
  * para la división paso a paso (modo extendido), incluyendo 2 decimales.
@@ -65,11 +110,12 @@ function calculateDisplaySteps(dividendoStr, divisorStr, decimalPlaces = 2) {
             currentRow++;
 
             // Añadir el resto del paso actual
-            displaySteps.push({ 
-                text: currentResto.toString(), 
-                row: currentRow, 
-                colEnd: dividendoStr.length + 1 + i, // Posición después del dividendo, +1 por el punto
-                type: 'resto' 
+            displaySteps.push({
+                text: currentResto.toString(),
+                row: currentRow,
+                colEnd: dividendoStr.length + 1 + i,
+                type: 'resto',
+                nextDigit: (currentResto > 0n && i + 1 < decimalPlaces) ? '0' : undefined
             });
             currentRow++;
 
@@ -149,36 +195,32 @@ function calculateDisplaySteps(dividendoStr, divisorStr, decimalPlaces = 2) {
         currentRow++;
 
         // Añadir el resto del paso actual
-        displaySteps.push({ 
-            text: nuevoResto.toString(), 
-            row: currentRow, 
-            colEnd: currentColEnd, 
-            type: 'resto' 
+        let nextDigit;
+        if (posicionEnDividendo < dividendoStr.length) {
+            nextDigit = dividendoStr[posicionEnDividendo];
+        } else if (nuevoResto > 0n && decimalDigitsCalculated < decimalPlaces) {
+            nextDigit = '0';
+        }
+        displaySteps.push({
+            text: nuevoResto.toString(),
+            row: currentRow,
+            colEnd: currentColEnd,
+            type: 'resto',
+            nextDigit
         });
-        restoActual = nuevoResto; // Actualizar restoActual para la siguiente iteración
+        restoActual = nuevoResto;
         currentRow++;
 
-        if (restoActual === 0n && posicionEnDividendo === dividendoStr.length && decimalDigitsCalculated >= decimalPlaces) {
-            break; // Si el resto es cero y ya hemos terminado los decimales, salir
+        if (restoActual === 0n && posicionEnDividendo === dividendoStr.length) {
+            break;
         }
     }
     
-    // Asegurarse de que el cociente tenga los decimales correctos si termina antes
-    if (isDecimalPart) {
-        // Si el cociente termina en un punto decimal, quitarlo
-        if (cocienteCompleto.endsWith(".")) {
-             cocienteCompleto = cocienteCompleto.slice(0, -1);
-        }
-        // Rellenar con ceros si no se alcanzaron los decimales deseados
-        let parts = cocienteCompleto.split('.');
-        if (parts.length === 2 && parts[1].length < decimalPlaces) {
-            cocienteCompleto += '0'.repeat(decimalPlaces - parts[1].length);
-        } else if (parts.length === 1 && decimalPlaces > 0) {
-            cocienteCompleto += '.' + '0'.repeat(decimalPlaces);
-        }
+    if (isDecimalPart && cocienteCompleto.endsWith('.')) {
+        cocienteCompleto = cocienteCompleto.slice(0, -1);
     }
 
-    return { 
+    return {
         cociente: cocienteCompleto, 
         displaySteps, 
         totalRows: currentRow 
@@ -345,17 +387,18 @@ function drawHeader(fragment, { divisorStr, cociente, tamCel, tamFuente, offsetH
  * @param {string} dividendoStr - Se necesita para calcular la posición del punto decimal
  * @param {string} cocienteStr - Se necesita para ubicar el punto decimal en el cociente
  */
-async function renderFullDivisionSteps(container, displaySteps, { tamCel, tamFuente, offsetHorizontal, paddingLeft, paddingTop, signColumnOffset }, dividendoStr, cocienteStr) {
+async function renderFullDivisionSteps(container, displaySteps, { tamCel, tamFuente, offsetHorizontal, paddingLeft, paddingTop, signColumnOffset }, dividendoStr, cocienteStr, runId = activeDivisionRunId) {
     // Detectar la posición del punto decimal en el cociente para ajustar `colEnd` si es necesario
     const decimalPointIndexInCociente = cocienteStr.indexOf('.');
     
     for (const step of displaySteps) {
+        if (runId !== activeDivisionRunId) return;
         const yStart = paddingTop + step.row * tamCel;
         const clase = `output-grid__cell output-grid__cell--${step.type}`;
 
         if (step.type === 'dividendo') {
              // El dividendo va al inicio del bloque izquierdo
-            const xStart = offsetHorizontal + 0 * tamCel + paddingLeft; 
+            const xStart = offsetHorizontal + signColumnOffset * tamCel + paddingLeft; 
             const fragmento = document.createDocumentFragment();
             for (let i = 0; i < step.text.length; i++) {
                 fragmento.appendChild(crearCelda(clase, step.text[i], {
@@ -386,13 +429,14 @@ async function renderFullDivisionSteps(container, displaySteps, { tamCel, tamFue
             const fragmento = document.createDocumentFragment();
             for (let i = 0; i < step.text.length; i++) {
                 // Usamos crearCeldaAnimada para los pasos de la resta
+                const animDelay = skipCurrentAnimation ? 0 : i * 50;
                 fragmento.appendChild(crearCeldaAnimada(clase, step.text[i], {
                     left: `${xStart + i * tamCel}px`, 
                     top: `${yStart}px`,
                     width: `${tamCel}px`, 
                     height: `${tamCel}px`, 
                     fontSize: `${tamFuente}px`
-                }, i * 50));
+                }, animDelay));
             }
             container.appendChild(fragmento);
 
@@ -412,9 +456,20 @@ async function renderFullDivisionSteps(container, displaySteps, { tamCel, tamFue
                     width: `${step.text.length * tamCel}px`, 
                     height: `2px`
                 }));
-                await esperar(800); // Pausa después de mostrar el número a restar
+                await waitStep(800, runId);
             } else if (step.type === 'resto') {
-                await esperar(1200); // Pausa más larga después de mostrar el resto
+                if (step.nextDigit !== undefined) {
+                    const nextX = xStart + step.text.length * tamCel;
+                    const bajadoDelay = skipCurrentAnimation ? 0 : 120;
+                    container.appendChild(crearCeldaAnimada('output-grid__cell output-grid__cell--bajado', step.nextDigit, {
+                        left: `${nextX}px`,
+                        top: `${yStart}px`,
+                        width: `${tamCel}px`,
+                        height: `${tamCel}px`,
+                        fontSize: `${tamFuente}px`
+                    }, bajadoDelay));
+                }
+                await waitStep(1200, runId);
             }
         }
     }
@@ -426,8 +481,9 @@ async function renderFullDivisionSteps(container, displaySteps, { tamCel, tamFue
  * @param {Array<object>} displaySteps - Array de objetos con {text, row, colEnd, type} (de `calculateShortDivisionSteps`)
  * @param {object} layoutParams - Contiene tamCel, tamFuente, offsetHorizontal, paddingLeft, paddingTop, signColumnOffset (que aquí será 0)
  */
-async function renderShortDivisionSteps(container, displaySteps, { tamCel, tamFuente, offsetHorizontal, paddingLeft, paddingTop, signColumnOffset }) {
+async function renderShortDivisionSteps(container, displaySteps, { tamCel, tamFuente, offsetHorizontal, paddingLeft, paddingTop, signColumnOffset }, runId = activeDivisionRunId) {
     for (const step of displaySteps) {
+        if (runId !== activeDivisionRunId) return;
         const yStart = paddingTop + step.row * tamCel;
         const clase = `output-grid__cell output-grid__cell--${step.type}`;
 
@@ -440,13 +496,13 @@ async function renderShortDivisionSteps(container, displaySteps, { tamCel, tamFu
         for (let i = 0; i < step.text.length; i++) {
             const celda = (step.type === 'dividendo') 
                 ? crearCelda(clase, step.text[i], { left: `${xStart + i * tamCel}px`, top: `${yStart}px`, width: `${tamCel}px`, height: `${tamCel}px`, fontSize: `${tamFuente}px` })
-                : crearCeldaAnimada(clase, step.text[i], { left: `${xStart + i * tamCel}px`, top: `${yStart}px`, width: `${tamCel}px`, height: `${tamCel}px`, fontSize: `${tamFuente}px` }, i * 50);
+                : crearCeldaAnimada(clase, step.text[i], { left: `${xStart + i * tamCel}px`, top: `${yStart}px`, width: `${tamCel}px`, height: `${tamCel}px`, fontSize: `${tamFuente}px` }, skipCurrentAnimation ? 0 : i * 50);
             fragmento.appendChild(celda);
         }
         container.appendChild(fragmento);
 
         if (step.type === 'resto') {
-            await esperar(1000); // Pausa después de mostrar cada resto/número bajado
+            await waitStep(1000, runId);
         }
     }
 }
@@ -467,20 +523,34 @@ function validarDivision(numerosAR) {
 }
 
 export class DivisionOperation extends VisualOperation {
-    constructor(numerosAR, salida, isShortDivision) {
+    constructor(numerosAR, salida, isShortDivision, options = {}) {
         super(numerosAR, salida);
         this.isShortDivision = isShortDivision;
+        this.instant = Boolean(options.instant);
     }
 
     async execute() {
-        this._clearOutput();
-        this._prepareOperands();
-        this._calculateResult(); // Se ejecuta antes para obtener dimensiones
-        this._calculateLayout();
-        await this._drawStaticElements();
-        await this._animateSteps();
-        this._drawResult();
-        this._finalize();
+        const runId = ++activeDivisionRunId;
+        this._runId = runId;
+        flushWaiters();
+        isAnimatingDivision = !this.instant;
+        skipCurrentAnimation = this.instant;
+        try {
+            this._clearOutput();
+            this._prepareOperands();
+            this._calculateResult();
+            this._calculateLayout();
+            await this._drawStaticElements();
+            await this._animateSteps();
+            if (runId !== activeDivisionRunId) return;
+            this._drawResult();
+            this._finalize();
+        } finally {
+            if (runId === activeDivisionRunId) {
+                isAnimatingDivision = false;
+                skipCurrentAnimation = false;
+            }
+        }
     }
 
     _prepareOperands() {
@@ -561,10 +631,10 @@ export class DivisionOperation extends VisualOperation {
 
         if (this.isShortDivision) {
             const signColumnOffset = 0;
-            await renderShortDivisionSteps(this.salida, this.displaySteps, { tamCel, tamFuente, offsetHorizontal, paddingLeft, paddingTop: this.headerTop, signColumnOffset });
+            await renderShortDivisionSteps(this.salida, this.displaySteps, { tamCel, tamFuente, offsetHorizontal, paddingLeft, paddingTop: this.headerTop, signColumnOffset }, this._runId);
         } else {
             const signColumnOffset = 1;
-            await renderFullDivisionSteps(this.salida, this.displaySteps, { tamCel, tamFuente, offsetHorizontal, paddingLeft, paddingTop: this.headerTop, signColumnOffset }, this.dividendoStr, cociente);
+            await renderFullDivisionSteps(this.salida, this.displaySteps, { tamCel, tamFuente, offsetHorizontal, paddingLeft, paddingTop: this.headerTop, signColumnOffset }, this.dividendoStr, cociente, this._runId);
         }
     }
 

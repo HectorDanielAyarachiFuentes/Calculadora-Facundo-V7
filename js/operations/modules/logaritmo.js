@@ -5,7 +5,7 @@
 "use strict";
 
 import { VisualOperation } from '../utils/VisualOperation.js';
-import { crearCelda } from '../utils/dom-helpers.js';
+import { renderOutputCard } from '../utils/dom-helpers.js';
 import { salida } from '../../calculadora/config.js';
 import { ErrorHandlerCentralized } from '../../calculadora/error-handler-centralized.js';
 
@@ -71,14 +71,12 @@ export class LogaritmoOperation extends VisualOperation {
             return false;
         }
 
-        this._calculateLayout();
-        const { tamCel, tamFuente, offsetHorizontal, paddingLeft, paddingTop } = this.layoutParams;
-        const yPos = paddingTop + tamCel * 2; // Centrado verticalmente
-        const fullExpression = `ln(${this.operando}) = ${this.resultado.display}`;
-        
-        this.salida.appendChild(crearCelda('output-grid__cell output-grid__result--simple', fullExpression, {
-            left: `${offsetHorizontal + paddingLeft + tamCel}px`, top: `${yPos}px`, fontSize: `${tamFuente}px`, width: 'auto', height: `${tamCel}px`, whiteSpace: 'nowrap'
-        }));
+        renderOutputCard(this.salida, {
+            badge: 'Logaritmo Natural',
+            leftExpr: `ln(${this.operando})`,
+            resultText: this.resultado.display,
+            hint: 'Base e ≈ 2,71828'
+        });
 
         return true;
     }

@@ -104,10 +104,10 @@ export class SquareRootOperation extends VisualOperation {
         const { tamCel, paddingTop } = this.layoutParams;
         
         // Añadir propiedades de layout personalizadas para la raíz cuadrada
-        this.layoutParams.yBase = paddingTop + (tamCel * 2);
-        this.layoutParams.radicalSignWidth = tamCel * VISUAL_CONFIG.RADICAL_WIDTH_RATIO;
-        this.layoutParams.numberBlockLeft = this.layoutParams.offsetHorizontal + (tamCel * VISUAL_CONFIG.RADICAL_WIDTH_RATIO) + this.layoutParams.paddingLeft;
-        this.layoutParams.resultYPosition = paddingTop;
+        this.layoutParams.yBase = paddingTop + (tamCel * 1.2);
+        this.layoutParams.radicalSignWidth = tamCel * 0.9;
+        this.layoutParams.numberBlockLeft = this.layoutParams.offsetHorizontal + this.layoutParams.radicalSignWidth + this.layoutParams.paddingLeft + (tamCel * 0.2);
+        this.layoutParams.resultYPosition = this.layoutParams.yBase;
     }
 
     async _drawStaticElements() {
@@ -116,20 +116,42 @@ export class SquareRootOperation extends VisualOperation {
         const fullNumber = this.groups.join('');
         const decimalIndex = this.decimalPos * 2;
         const leftBlockCharCount = fullNumber.length + (this.decimalPos < this.groups.length ? 1 : 0);
-        const barWidth = (leftBlockCharCount * tamCel) - radicalSignWidth;
-        
-        drawRadicalSign(this.salida, offsetHorizontal + paddingLeft, yBase, radicalSignWidth, tamCel * 1.5, barWidth);
-        
         const charPositions = drawNumbersWithDecimal(this.salida, fullNumber, decimalIndex, {
             startX: numberBlockLeft,
             y: yBase,
             tamCel,
             tamFuente
         });
+
+        const radicalX = offsetHorizontal + paddingLeft;
+        const radicalTop = yBase - (tamCel * 0.28);
+        const lastCharEnd = charPositions.length > 0 ? charPositions[charPositions.length - 1] + tamCel : numberBlockLeft + leftBlockCharCount * tamCel;
+        const dividerX = lastCharEnd + (tamCel * 0.35);
+        const barWidth = Math.max(tamCel, lastCharEnd - (radicalX + radicalSignWidth * 0.7) + (tamCel * 0.15));
+        drawRadicalSign(this.salida, radicalX, radicalTop, radicalSignWidth, tamCel * 1.45, barWidth);
+
+        const rootLineWidth = Math.max(tamCel * 3, (this.resultado.display.length + 0.5) * tamCel);
+        const rootUnderlineY = yBase + tamCel * 0.95;
+        this.salida.appendChild(crearCelda(CSS_CLASSES.LINE, "", {
+            left: `${dividerX}px`,
+            top: `${rootUnderlineY}px`,
+            width: `${rootLineWidth + (tamCel * 0.35)}px`,
+            height: '2px',
+            backgroundColor: 'var(--color-lineas-output, #94a3b8)'
+        }));
+        const totalHeightPx = Math.max(tamCel * 5, (this.steps.length * 2.5 + 1.5) * tamCel);
+        this.salida.appendChild(crearCelda(CSS_CLASSES.LINE, "", {
+            left: `${dividerX}px`,
+            top: `${radicalTop + 2}px`,
+            width: '2px',
+            height: `${totalHeightPx}px`,
+            backgroundColor: 'var(--color-lineas-output, #94a3b8)',
+            opacity: '0.65'
+        }));
         
         this.positions = {
             charPositions,
-            rootXStart: numberBlockLeft + (leftBlockCharCount * tamCel) + (tamCel * 0.5),
+            rootXStart: dividerX + (tamCel * 0.35),
             leftBlockCharCount,
             decimalIndex
         };
@@ -139,7 +161,7 @@ export class SquareRootOperation extends VisualOperation {
         const { tamCel, tamFuente, yBase, resultYPosition } = this.layoutParams;
         const { charPositions, rootXStart, decimalIndex } = this.positions;
         
-        let yPos = yBase + tamCel * 1.2;
+        let yPos = yBase + tamCel * 1.4;
         let remainderStr = '';
         let currentRoot = '';
 
@@ -215,19 +237,25 @@ function drawNumbersWithDecimal(container, fullNumber, decimalIndex, config) {
                 height: `${tamCel}px`,
                 fontSize: `${tamFuente}px`
             });
-            decimalCell.style.color = '#666';
+            decimalCell.style.color = 'var(--color-lineas-output, #cbd5e1)';
             container.appendChild(decimalCell);
             charPositions.push(currentX);
             currentX += tamCel * VISUAL_CONFIG.DECIMAL_OFFSET_RATIO;
         }
 
-        container.appendChild(crearCelda(CSS_CLASSES.DIVIDEND, fullNumber[i], {
+        const isAddedDecimal = i >= decimalIndex;
+        const isLeadingPadZero = i === 0 && fullNumber[0] === '0' && decimalIndex > 1;
+        const cell = crearCelda(CSS_CLASSES.DIVIDEND, fullNumber[i], {
             left: `${currentX}px`,
             top: `${y}px`,
             width: `${tamCel}px`,
             height: `${tamCel}px`,
             fontSize: `${tamFuente}px`
-        }));
+        });
+        if (isAddedDecimal || isLeadingPadZero) {
+            cell.style.opacity = '0.45';
+        }
+        container.appendChild(cell);
         charPositions.push(currentX);
         currentX += tamCel;
     }
@@ -308,14 +336,15 @@ function drawSubtractionStep(container, step, xEndPos, yPos, workingNumber, tamC
         top: `${yPos + tamCel}px`,
         width: `${lineWidth}px`,
         height: '2px',
-        backgroundColor: '#333'
+        backgroundColor: 'var(--color-lineas-output, #94a3b8)'
     }));
     
     return yPos + tamCel;
 }
 
 function updateOperationDisplay(opCell, step) {
-    opCell.textContent = `${step.doubledRoot}${step.foundDigitX} × ${step.foundDigitX}`;
+    const prefix = step.doubledRoot === '0' ? '' : step.doubledRoot;
+    opCell.textContent = `${prefix}${step.foundDigitX} × ${step.foundDigitX} = ${step.numberToSubtract}`;
     // *** CAMBIO DE COLOR: Usar un azul marino fuerte para las operaciones auxiliares. ***
     opCell.style.color = '#6495ED'; // Se cambió a un azul visible y fuerte.
     opCell.style.fontWeight = 'normal';
@@ -336,7 +365,7 @@ function drawRootDigit(container, step, index, decimalPos, rootXStart, yPos, cur
                 height: `${tamCel}px`,
                 fontSize: `${tamFuente}px`
             });
-            decimalCell.style.color = '#666';
+            decimalCell.style.color = 'var(--color-lineas-output, #cbd5e1)';
             container.appendChild(decimalCell);
             xCurrent += tamCel * VISUAL_CONFIG.DECIMAL_OFFSET_RATIO;
             needsDecimalPoint = false;
@@ -446,51 +475,36 @@ function calculateSquareRootSteps(groups, decGroups) {
 // =======================================================
 
 function drawRadicalSign(container, x, y, tickWidth, height, barWidth) {
-    const radical = document.createElement('div');
-    radical.className = CSS_CLASSES.RADICAL;
-    Object.assign(radical.style, {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const totalWidth = tickWidth * 0.7 + barWidth + 4;
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('class', CSS_CLASSES.RADICAL);
+    svg.setAttribute('viewBox', `0 0 ${totalWidth} ${height}`);
+    Object.assign(svg.style, {
         position: 'absolute',
         left: `${x}px`,
         top: `${y}px`,
+        width: `${totalWidth}px`,
         height: `${height}px`,
-        width: `${tickWidth + barWidth}px`,
-        overflow: 'hidden'
+        overflow: 'visible',
+        pointerEvents: 'none'
     });
 
-    const hLine = document.createElement('div');
-    Object.assign(hLine.style, {
-        position: 'absolute',
-        backgroundColor: '#333',
-        height: '2px',
-        width: `${barWidth}px`,
-        left: `${tickWidth * 0.7}px`,
-        top: '0'
-    });
-    radical.appendChild(hLine);
+    const path = document.createElementNS(svgNS, 'path');
+    const startX = 2;
+    const midY = height * 0.56;
+    const bottomX = tickWidth * 0.35;
+    const bottomY = height * 0.88;
+    const topX = tickWidth * 0.7;
+    const topY = 2;
+    const endX = topX + barWidth;
+    path.setAttribute('d', `M ${startX} ${midY} L ${bottomX} ${bottomY} L ${topX} ${topY} L ${endX} ${topY}`);
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke', 'var(--color-lineas-output, #94a3b8)');
+    path.setAttribute('stroke-width', '2.5');
+    path.setAttribute('stroke-linecap', 'round');
+    path.setAttribute('stroke-linejoin', 'round');
 
-    const vLine = document.createElement('div');
-    Object.assign(vLine.style, {
-        position: 'absolute',
-        backgroundColor: '#333',
-        width: '2px',
-        height: `${height * 0.8}px`,
-        left: `${tickWidth * 0.7}px`,
-        top: '0'
-    });
-    radical.appendChild(vLine);
-
-    const diagonal = document.createElement('div');
-    Object.assign(diagonal.style, {
-        position: 'absolute',
-        backgroundColor: '#333',
-        width: '2px',
-        height: `${height * 0.4}px`,
-        left: `${tickWidth * 0.3}px`,
-        top: `${height * 0.2}px`,
-        transform: 'rotate(-30deg)',
-        transformOrigin: 'left bottom'
-    });
-    radical.appendChild(diagonal);
-
-    container.appendChild(radical);
+    svg.appendChild(path);
+    container.appendChild(svg);
 }

@@ -50,7 +50,7 @@ export function writeToDisplay(t) {
  * Realiza el cálculo principal basado en el contenido del display.
  * @param {boolean} [addToHistory=true] - Si se debe añadir la operación al historial.
  */
-export async function calculate(addToHistory = true) {
+export async function calculate(addToHistory = true, options = {}) {
     const entrada = display.innerHTML;
     // Se elimina la redeclaración de errorHandler para usar la instancia única del módulo.
     
@@ -77,8 +77,12 @@ export async function calculate(addToHistory = true) {
     // La limpieza de errores ya se hace al inicio. No es necesario limpiar la salida aquí.
 
     let operationSuccess = false;
+    if (operador === '/') {
+        lastDivisionState = { operacionInput: entrada, numerosAR, tipo: 'division' };
+        UIManager.updateDivisionButtons(true, divext);
+    }
     try {
-        operationSuccess = await operations.executeVisualOperation(operador, numerosAR, { isShortDivision: divext });
+        operationSuccess = await operations.executeVisualOperation(operador, numerosAR, { isShortDivision: divext, instant: Boolean(options.instant) });
         if (operador === '/' && operationSuccess) lastDivisionState = { operacionInput: entrada, numerosAR, tipo: 'division' };
     } catch (error) {
         console.error('Error durante el cálculo:', error);
@@ -98,7 +102,7 @@ export async function calculate(addToHistory = true) {
  * @param {string} historyInput - La expresión a calcular.
  * @returns {Promise<boolean>} - True si la operación fue exitosa.
  */
-export async function reExecuteOperationFromHistory(historyInput) {
+export async function reExecuteOperationFromHistory(historyInput, options = {}) {
     UIManager.showResultScreen();
     errorHandler.limpiarErrores();
 
@@ -169,7 +173,7 @@ export async function reExecuteOperationFromHistory(historyInput) {
                 successful = true;
             }
         } else {
-            await calculate(false);
+            await calculate(false, options);
             // `calculate` no retorna éxito, así que lo comprobamos por la ausencia de error.
             successful = !salida.querySelector('.output-screen__error-message');
         }
@@ -195,15 +199,20 @@ export async function handleAction(action) {
         case 'calculate': await calculate(true); break;
         case 'clear': writeToDisplay('c'); break;
         case 'delete': writeToDisplay('del'); break;
-        case 'hide-screen': 
-            UIManager.showKeyboardScreen(); 
+        case 'hide-screen':
+            operations.cancelDivisionAnimation?.();
+            UIManager.showKeyboardScreen();
             UIManager.updateKeyboardState(display.innerHTML);
             break;
         case 'divide-expanded':
         case 'divide-normal':
+            if (operations.isDivisionAnimating?.()) {
+                operations.finishDivisionAnimationNow?.();
+                break;
+            }
             divext = (action === 'divide-expanded');
             if (lastDivisionState.operacionInput) {
-                await reExecuteOperationFromHistory(lastDivisionState.operacionInput);
+                await reExecuteOperationFromHistory(lastDivisionState.operacionInput, { instant: true });
             } else {
                 UIManager.updateDivisionButtons(false, divext);
             }

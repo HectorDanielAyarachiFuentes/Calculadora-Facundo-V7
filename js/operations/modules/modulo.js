@@ -5,7 +5,7 @@
 "use strict";
 
 import { VisualOperation } from '../utils/VisualOperation.js';
-import { crearCelda } from '../utils/dom-helpers.js';
+import { renderOutputCard } from '../utils/dom-helpers.js';
 
 export class ModuloOperation extends VisualOperation {
     constructor(numerosAR, salida) {
@@ -25,63 +25,25 @@ export class ModuloOperation extends VisualOperation {
     }
 
     _getGridDimensions() {
-        const op1Str = this.operando1.toString();
-        const op2Str = this.operando2.toString();
-        const width = op1Str.length + op2Str.length + this.resultado.display.length + 5; // op1 + ' % ' + op2 + ' = ' + res
-        return { width, height: 5 };
+        return { width: 10, height: 5 };
     }
 
-    // Sobrescribimos el dibujado para un formato simple: a % b = c
     async _drawStaticElements() {
-        const { tamCel, tamFuente, offsetHorizontal, paddingLeft, paddingTop } = this.layoutParams;
-        let xPos = offsetHorizontal + paddingLeft + tamCel;
-        const yPos = paddingTop + tamCel * 2;
-
-        const op1Str = this.operando1.toString();
-        const op2Str = this.operando2.toString();
-
-        // Dibujar operando 1
-        this.salida.appendChild(crearCelda('output-grid__cell', op1Str, {
-            left: `${xPos}px`, top: `${yPos}px`, fontSize: `${tamFuente}px`,
-            width: `${op1Str.length * tamCel}px`, height: `${tamCel}px`
-        }));
-        xPos += op1Str.length * tamCel + tamCel;
-
-        // Dibujar signo %
-        this.salida.appendChild(crearCelda('output-grid__cell', '%', {
-            left: `${xPos}px`, top: `${yPos}px`, fontSize: `${tamFuente}px`,
-            width: `${tamCel}px`, height: `${tamCel}px`
-        }));
-        xPos += tamCel + tamCel;
-
-        // Dibujar operando 2
-        this.salida.appendChild(crearCelda('output-grid__cell', op2Str, {
-            left: `${xPos}px`, top: `${yPos}px`, fontSize: `${tamFuente}px`,
-            width: `${op2Str.length * tamCel}px`, height: `${tamCel}px`
-        }));
-        xPos += op2Str.length * tamCel + tamCel;
-
-        // Dibujar signo =
-        this.salida.appendChild(crearCelda('output-grid__cell', '=', {
-            left: `${xPos}px`, top: `${yPos}px`, fontSize: `${tamFuente}px`,
-            width: `${tamCel}px`, height: `${tamCel}px`
-        }));
-        xPos += tamCel * 1.5;
-
-        // Guardar posición para el resultado
-        this.resultXPos = xPos;
-        this.yPosResultado = yPos;
+        // La tarjeta compacta se renderiza en _drawResult
     }
 
     _drawResult() {
-        const { tamCel, tamFuente } = this.layoutParams;
-        this.salida.appendChild(crearCelda('output-grid__cell output-grid__cell--cociente', this.resultado.display, {
-            left: `${this.resultXPos}px`, top: `${this.yPosResultado}px`, fontSize: `${tamFuente}px`,
-            width: `${this.resultado.display.length * tamCel}px`, height: `${tamCel}px`
-        }));
+        const op1Str = this.operando1.toString();
+        const op2Str = this.operando2.toString();
+        const quotientStr = this.operando2 !== 0n ? (this.operando1 / this.operando2).toString() : '0';
+        renderOutputCard(this.salida, {
+            badge: 'Módulo (Resto)',
+            leftExpr: `${op1Str} % ${op2Str}`,
+            resultText: this.resultado.display,
+            hint: this.operando2 !== 0n ? `${op1Str} = ${op2Str} × ${quotientStr} + ${this.resultado.display}` : undefined
+        });
     }
 
-    // Métodos que no se usan en esta operación simple
     _getOperatorSign() { return '%'; }
     async _animateSteps() { /* Sin pasos intermedios */ }
 }

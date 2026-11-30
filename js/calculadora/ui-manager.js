@@ -39,8 +39,8 @@ export function showKeyboardScreen() {
  */
 export function updateDivisionButtons(isDivisionValid, isDivext) {
     if (isDivisionValid) {
-        botExp.style.display = isDivext ? "none" : "inline-block";
-        botNor.style.display = isDivext ? "inline-block" : "none";
+        botExp.style.display = isDivext ? "none" : "flex";
+        botNor.style.display = isDivext ? "flex" : "none";
     } else if (botExp && botNor) {
         botExp.style.display = "none";
         botNor.style.display = "none";

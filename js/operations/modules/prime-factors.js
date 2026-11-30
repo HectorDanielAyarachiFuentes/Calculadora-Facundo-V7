@@ -106,8 +106,8 @@ class PrimeFactorsOperation extends VisualOperation {
         const fragment = document.createDocumentFragment();
 
         // Dibujar resultado final en la parte superior
-        const resultadoElement = crearCelda("output-grid__result", `Factores primos: ${this.resultado.display}`, {
-            left: '10px', top: '10px', fontSize: '18px', fontWeight: 'bold', color: '#66FF66'
+        const resultadoElement = crearCelda("output-grid__result output-grid__result--division-final", `Factores primos: ${this.resultado.display}`, {
+            left: '15px', right: '15px', top: '12px', width: 'auto'
         });
         fragment.appendChild(resultadoElement);
 

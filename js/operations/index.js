@@ -72,7 +72,7 @@ export async function executeVisualOperation(operator, numerosAR, options = {}) 
     if (operator === '%' && !errorHandler.validarModulo(numerosAR)) return false;
     if (operator === '^' && !errorHandler.validarPotencia(numerosAR)) return false;
 
-    const op = (operator === '/') ? new OperationClass(numerosAR, salida, options.isShortDivision || false) : new OperationClass(numerosAR, salida);
+    const op = (operator === '/') ? new OperationClass(numerosAR, salida, options.isShortDivision || false, { instant: Boolean(options.instant) }) : new OperationClass(numerosAR, salida);
     await op.execute();
     return true;
 }

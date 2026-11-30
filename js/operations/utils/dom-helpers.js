@@ -103,3 +103,37 @@ export function crearMensajeError(message) {
     
     return errorMessageElement;
 }
+export function renderOutputCard(container, { badge, leftExpr, resultText, hint }) {
+    const card = document.createElement('div');
+    card.className = 'output-card';
+
+    if (badge) {
+        const badgeEl = document.createElement('span');
+        badgeEl.className = 'output-card__badge';
+        badgeEl.textContent = badge;
+        card.appendChild(badgeEl);
+    }
+
+    const exprEl = document.createElement('div');
+    exprEl.className = 'output-grid__result--simple output-card__expression';
+
+    const leftSpan = document.createElement('span');
+    leftSpan.textContent = `${leftExpr} = `;
+    const resultSpan = document.createElement('span');
+    resultSpan.className = 'output-card__result';
+    resultSpan.textContent = resultText;
+
+    exprEl.appendChild(leftSpan);
+    exprEl.appendChild(resultSpan);
+    card.appendChild(exprEl);
+
+    if (hint) {
+        const hintEl = document.createElement('div');
+        hintEl.className = 'output-card__hint';
+        hintEl.textContent = hint;
+        card.appendChild(hintEl);
+    }
+
+    container.appendChild(card);
+    return card;
+}
