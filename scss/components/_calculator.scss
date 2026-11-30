@@ -138,7 +138,8 @@ $keyboard-gap: 4px;
         align-items: center;
         color: var(--btn-text-color);
         font-family: 'Chakra Petch', sans-serif;
-        font-size: 1.4rem;
+        font-size: 1.6rem;
+        font-weight: 700;
         border: 2px solid #000;
         border-radius: 8px; /* Bordes redondeados elegantes y modernos */
         overflow: hidden;
@@ -146,8 +147,19 @@ $keyboard-gap: 4px;
 
         &--number { background-color: var(--btn-num-bg); }
         &--operator { background-color: var(--btn-op-bg); }
-        &--special { background-color: var(--btn-special-bg); font-size: 0.8em; }
-        &--equals { background-color: var(--btn-equal-bg); }
+        &--special {
+            background-color: var(--btn-special-bg);
+            color: #f8fafc;
+            font-size: 1.1rem;
+            font-weight: 700;
+            line-height: 1.15;
+            letter-spacing: 0.02em;
+        }
+        &--equals {
+            background-color: var(--btn-equal-bg);
+            font-size: 2.3rem;
+            font-weight: 800;
+        }
         // MEJORA: El botón de raíz cuadrada es una operación y debe ser rojo.
         // Se anula el estilo verde que pueda tener por otra clase.
         &[data-action="raiz"] {

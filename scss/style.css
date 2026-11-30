@@ -1814,7 +1814,8 @@ header[role=banner] .subtitle a:hover {
   align-items: center;
   color: var(--btn-text-color);
   font-family: "Chakra Petch", sans-serif;
-  font-size: 1.4rem;
+  font-size: 1.6rem;
+  font-weight: 700;
   border: 2px solid #000;
   border-radius: 8px; /* Bordes redondeados elegantes y modernos */
   overflow: hidden;
@@ -1828,10 +1829,16 @@ header[role=banner] .subtitle a:hover {
 }
 .keyboard__button--special {
   background-color: var(--btn-special-bg);
-  font-size: 0.8em;
+  color: #f8fafc;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
 }
 .keyboard__button--equals {
   background-color: var(--btn-equal-bg);
+  font-size: 2.3rem;
+  font-weight: 800;
 }
 .keyboard__button[data-action=raiz] {
   background-color: var(--btn-op-bg);

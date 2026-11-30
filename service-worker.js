@@ -1,4 +1,4 @@
-const CACHE_NAME = 'calculadora-facundo-v7-15';
+const CACHE_NAME = 'calculadora-facundo-v7-16';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
