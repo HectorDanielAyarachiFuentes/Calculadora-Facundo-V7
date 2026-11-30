@@ -1543,58 +1543,88 @@ body.modal-open {
 
 /* --- ESTILOS DE LA CABECERA (TÍTULO) --- */
 header[role=banner] {
-  margin-bottom: clamp(4px, 1vh, 10px);
+  margin-bottom: clamp(6px, 1.2vh, 12px);
   text-align: center;
   margin-top: 0;
 }
 @media (max-width: 600px) {
   header[role=banner] {
     padding: 10px 15px 0;
-    margin-bottom: 15px;
+    margin-bottom: 12px;
     flex-shrink: 0;
   }
 }
 header[role=banner] h1 {
   font-family: "Titillium Web", sans-serif;
-  font-size: clamp(1.1rem, 2.4vh, 1.6rem);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: 1px;
-  color: var(--color-error);
+  margin: 0;
+  line-height: 1.05;
   text-transform: uppercase;
-  text-shadow: 2px 2px 10px rgba(0, 0, 0, 0.2);
 }
-header[role=banner] h1 span {
+header[role=banner] h1 .header-kicker {
+  display: block;
+  font-size: clamp(0.75rem, 1.5vh, 0.95rem);
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  color: #cbd5e1;
+  margin-bottom: 3px;
+}
+header[role=banner] h1 .header-brand {
+  display: block;
+  font-size: clamp(1.45rem, 3.2vh, 2rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
   color: #4de89d;
+  text-shadow: 0 0 18px rgba(77, 232, 157, 0.22);
 }
 @media (max-width: 600px) {
-  header[role=banner] h1 {
-    font-size: 2rem;
-    line-height: 1.2;
-    margin-bottom: 5px;
-    letter-spacing: normal;
+  header[role=banner] h1 .header-kicker {
+    font-size: 0.85rem;
+    letter-spacing: 0.24em;
+  }
+  header[role=banner] h1 .header-brand {
+    font-size: 1.85rem;
   }
 }
 header[role=banner] .subtitle {
-  margin-top: clamp(2px, 0.5vh, 5px);
-  font-size: clamp(0.6rem, 1.2vw, 0.75rem);
-  color: var(--color-error);
-  opacity: 0.8;
+  margin-top: 5px;
+  font-size: clamp(0.72rem, 1.3vw, 0.82rem);
+  color: rgba(255, 255, 255, 0.62);
 }
 header[role=banner] .subtitle a {
-  color: var(--btn-special-bg);
-  font-weight: bold;
-  text-decoration: underline;
-  transition: color 0.2s ease;
+  color: #7dd3fc;
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(125, 211, 252, 0.35);
+  transition: color 0.2s ease, border-color 0.2s ease;
 }
 header[role=banner] .subtitle a:hover {
   color: #4de89d;
+  border-bottom-color: #4de89d;
 }
 @media (max-width: 600px) {
   header[role=banner] .subtitle {
-    font-size: 0.7rem;
-    margin-top: 5px;
+    font-size: 0.78rem;
+    margin-top: 6px;
   }
+}
+
+html[data-theme=light] header[role=banner] h1 .header-kicker {
+  color: #475569;
+}
+html[data-theme=light] header[role=banner] h1 .header-brand {
+  color: #059669;
+  text-shadow: none;
+}
+html[data-theme=light] header[role=banner] .subtitle {
+  color: #64748b;
+}
+html[data-theme=light] header[role=banner] .subtitle a {
+  color: #0284c7;
+  border-bottom-color: rgba(2, 132, 199, 0.35);
+}
+html[data-theme=light] header[role=banner] .subtitle a:hover {
+  color: #059669;
+  border-bottom-color: #059669;
 }
 
 /* --- ESTILOS DEL PIE DE PÁGINA --- */
