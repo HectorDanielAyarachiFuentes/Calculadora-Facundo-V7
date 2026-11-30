@@ -11,6 +11,17 @@ export function registerReExecuteHandler(fn) {
 }
 import { SpeechService } from '../modal/bostraplectornumeros.js';
 import { DialogService } from '../modal/native-ui.js';
+import { soundManager } from './sound-manager.js';
+
+function escapeHTML(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
 
 /**
  * Genera textos legibles para la operación y para el lector de pantalla.
@@ -166,9 +177,7 @@ class HistoryManagerClass {
         HistoryPanel.announceNewItem(item);
 
         // --- MEJORA: Reproducir sonido de éxito ---
-        if (window.soundManager) {
-            window.soundManager.playSound('success');
-        }
+        soundManager.playSound('success');
     }
 
     getHistory() { return this.history; }
@@ -180,8 +189,13 @@ class HistoryManagerClass {
     }
 
     loadHistory() {
-        const storedHistory = localStorage.getItem(this.HISTORY_STORAGE_KEY);
-        this.history = storedHistory ? JSON.parse(storedHistory) : [];
+        try {
+            const storedHistory = localStorage.getItem(this.HISTORY_STORAGE_KEY);
+            const parsed = storedHistory ? JSON.parse(storedHistory) : [];
+            this.history = Array.isArray(parsed) ? parsed : [];
+        } catch {
+            this.history = [];
+        }
     }
 
     saveHistory() {
@@ -240,13 +254,16 @@ class HistoryPanelClass {
             li.dataset.index = index;
  
             const { fullText } = generateReadableText(item);
- 
+            const safeInput = escapeHTML(item.input);
+            const safeResult = escapeHTML(item.result);
+            const safeFullText = escapeHTML(fullText);
+
             li.innerHTML = `
-                <div class="history-panel__content" role="button" tabindex="0" aria-label="Re-ejecutar: ${item.input}">
-                    <span class="history-panel__input">${item.input}</span>
-                    <span class="history-panel__result">= ${item.result}</span>
+                <div class="history-panel__content" role="button" tabindex="0" aria-label="Re-ejecutar: ${safeInput}">
+                    <span class="history-panel__input">${safeInput}</span>
+                    <span class="history-panel__result">= ${safeResult}</span>
                 </div>
-                <button class="history-panel__speak-btn" aria-label="Escuchar: ${fullText}">
+                <button class="history-panel__speak-btn" aria-label="Escuchar: ${safeFullText}">
                     <i class="fa-solid fa-volume-high"></i>
                 </button>
             `;
@@ -413,9 +430,9 @@ class HistoryPanelClass {
         setTimeout(() => document.addEventListener('click', this.handleOutsideClick), 0);
 
         // Mover foco al panel para navegación por teclado
-        const firstItem = this.list.querySelector('.history-panel__item');
-        if (firstItem) {
-            firstItem.focus();
+        const firstFocusable = this.list.querySelector('.history-panel__content');
+        if (firstFocusable) {
+            firstFocusable.focus();
         } else {
             this.panel.focus();
         }
@@ -439,7 +456,9 @@ class HistoryPanelClass {
     highlightItem(index) {
         const itemToHighlight = this.list.querySelector(`.history-panel__item[data-index="${index}"]`);
         if (itemToHighlight) {
-            itemToHighlight.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (typeof itemToHighlight.scrollIntoView === 'function') {
+                itemToHighlight.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
             itemToHighlight.classList.add('history-item-highlight');
             setTimeout(() => {
                 itemToHighlight.classList.remove('history-item-highlight');

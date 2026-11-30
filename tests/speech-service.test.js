@@ -32,7 +32,7 @@ describe('SpeechService', () => {
             speak: mockSpeak,
             cancel: mockCancel
         };
-        global.SpeechSynthesisUtterance = function(text) {
+        globalThis.SpeechSynthesisUtterance = function(text) {
             this.text = text;
             this.lang = '';
             this.rate = 1;

@@ -25,18 +25,26 @@ export class ErrorHandlerCentralized {
      */
     mostrarError(errorCode, details = {}) {
         const message = errorMessages[errorCode] || errorMessages.invalidOperation;
-        
+
         console.error(`Error: ${errorCode}`, details);
-        
-        this.outputElement.innerHTML = message; // Usar innerHTML para renderizar las etiquetas <p>
-        
+
+        if (details && typeof details.customMessage === 'string' && details.customMessage.trim()) {
+            const p = document.createElement('p');
+            p.className = 'error';
+            p.textContent = details.customMessage;
+            this.outputElement.innerHTML = '';
+            this.outputElement.appendChild(p);
+        } else {
+            this.outputElement.innerHTML = message; // Usar innerHTML para renderizar las etiquetas <p>
+        }
+
         // Añadir clase para posible animación de error
         const errorElement = this.outputElement.querySelector('.error');
         if (errorElement) {
             errorElement.classList.add('pulse');
             setTimeout(() => errorElement.classList.remove('pulse'), 500);
         }
-        
+
         return false; // Facilita el encadenamiento de validaciones
     }
 
@@ -195,10 +203,13 @@ export class ErrorHandlerCentralized {
      * @returns {boolean} `true` si es válida, de lo contrario muestra un error y retorna `false`.
      */
     validarRaizCuadrada(numero) {
-        if (!/^\d+$/.test(numero)) return this.mostrarError('invalidSqrtInput');
-        if (numero.includes(',')) return this.mostrarError('integerSqrtRequired');
+        if (typeof numero !== 'string' || !/^-?[0-9,]+$/.test(numero)) {
+            return this.mostrarError('invalidSqrtInput');
+        }
         if (numero.startsWith('-')) return this.mostrarError('negativeSqrt');
-        if (numero === '0') return this.mostrarError('raiz1');
+        if (numero.includes(',')) return this.mostrarError('integerSqrtRequired');
+        if (!/^\d+$/.test(numero)) return this.mostrarError('invalidSqrtInput');
+        if (/^0+$/.test(numero)) return this.mostrarError('raiz1');
 
         return true;
     }

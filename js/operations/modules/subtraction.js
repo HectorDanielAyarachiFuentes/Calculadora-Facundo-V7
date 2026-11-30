@@ -4,7 +4,7 @@
 // =======================================================
 "use strict";
 
-import { crearCelda, crearCeldaAnimada, esperar } from '../utils/dom-helpers.js';
+import { crearCeldaAnimada, esperar } from '../utils/dom-helpers.js';
 import { VisualOperation } from '../utils/VisualOperation.js';
 import { salida } from '../../calculadora/config.js';
 
@@ -19,7 +19,7 @@ async function startBorrowLoopAnimation(elements) {
             if (element.tagName.toLowerCase() === 'svg') {
                 const path = element.querySelector('path[d^="M"]');
                 if (path) {
-                    const length = path.getTotalLength();
+                    const length = typeof path.getTotalLength === 'function' ? path.getTotalLength() : 0;
                     path.style.transition = 'none';
                     path.style.strokeDashoffset = length;
                     path.offsetHeight;

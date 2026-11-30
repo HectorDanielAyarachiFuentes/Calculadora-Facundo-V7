@@ -13,6 +13,8 @@ export class NativeModal {
         this.element = typeof modalEl === 'string' ? document.querySelector(modalEl) : modalEl;
         this.isOpen = false;
         this.backdrop = null;
+        this.previousActiveElement = null;
+        this._onKeyDown = this._handleKeyDown.bind(this);
         this.setupEvents();
     }
 
@@ -33,17 +35,50 @@ export class NativeModal {
                 this.hide();
             }
         });
+    }
 
-        // Tecla Escape
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && this.isOpen) {
-                this.hide();
-            }
+    _getFocusableElements() {
+        if (!this.element) return [];
+        const selector = 'button:not([disabled]), [href], input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]):not([disabled])';
+        return Array.from(this.element.querySelectorAll(selector)).filter((el) => {
+            return !el.closest('.settings-tab-pane:not(.active), .ln-tab-pane:not(.active), .collapse:not(.show), [hidden]');
         });
+    }
+
+    _handleKeyDown(e) {
+        if (!this.isOpen) return;
+
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            this.hide();
+            return;
+        }
+
+        if (e.key === 'Tab') {
+            const focusable = this._getFocusableElements();
+            if (focusable.length === 0) {
+                e.preventDefault();
+                return;
+            }
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+
+            if (e.shiftKey && (document.activeElement === first || !this.element.contains(document.activeElement))) {
+                e.preventDefault();
+                last.focus();
+            } else if (!e.shiftKey && (document.activeElement === last || !this.element.contains(document.activeElement))) {
+                e.preventDefault();
+                first.focus();
+            }
+        }
     }
 
     show() {
         if (!this.element) return;
+        if (!this.isOpen) {
+            this.previousActiveElement = document.activeElement;
+            document.addEventListener('keydown', this._onKeyDown);
+        }
         this.isOpen = true;
 
         // Mostrar backdrop
@@ -68,9 +103,11 @@ export class NativeModal {
         // Enfocar primer elemento interactivo dentro del cuerpo del modal si existe
         const bodyFocusable = this.element.querySelector('.modal-body input:not([type="hidden"]):not([disabled]), .modal-body select:not([disabled]), .modal-body textarea:not([disabled]), .modal-body button:not([disabled])');
         if (bodyFocusable) {
-            setTimeout(() => bodyFocusable.focus(), 60);
+            setTimeout(() => {
+                if (this.isOpen) bodyFocusable.focus();
+            }, 60);
         } else {
-            const fallbackFocusable = this.element.querySelector('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+            const fallbackFocusable = this.element.querySelector('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
             if (fallbackFocusable) {
                 fallbackFocusable.focus();
             }
@@ -80,6 +117,7 @@ export class NativeModal {
     hide() {
         if (!this.element || !this.isOpen) return;
         this.isOpen = false;
+        document.removeEventListener('keydown', this._onKeyDown);
 
         // Disparar evento hide.bs.modal para compatibilidad de limpieza (cancelar síntesis de voz, etc.)
         this.element.dispatchEvent(new CustomEvent('hide.bs.modal'));
@@ -89,6 +127,12 @@ export class NativeModal {
         this.element.setAttribute('aria-hidden', 'true');
         this.element.removeAttribute('aria-modal');
         document.body.classList.remove('modal-open');
+
+        const previousEl = this.previousActiveElement;
+        this.previousActiveElement = null;
+        if (previousEl && document.contains(previousEl) && typeof previousEl.focus === 'function') {
+            try { previousEl.focus(); } catch {}
+        }
 
         // Remover backdrop con transición
         if (this.backdrop) {

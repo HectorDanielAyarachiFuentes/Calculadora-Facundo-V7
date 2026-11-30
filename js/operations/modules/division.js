@@ -5,7 +5,6 @@
 "use strict";
 
 import { VisualOperation } from '../utils/VisualOperation.js';
-import { calculateLayout } from '../utils/layout-calculator.js';
 import { crearCelda, crearCeldaAnimada, esperar } from '../utils/dom-helpers.js';
 import { salida, errorMessages } from '../../calculadora/config.js';
 
@@ -86,8 +85,6 @@ function calculateDisplaySteps(dividendoStr, divisorStr, decimalPlaces = 2) {
 
     // Parte entera de la división
     while (posicionEnDividendo < dividendoStr.length || (restoActual > 0n && decimalDigitsCalculated < decimalPlaces)) {
-        let currentDigit = null;
-
         if (posicionEnDividendo < dividendoStr.length) {
             // Bajando dígitos de la parte entera
             restoActual = restoActual * 10n + BigInt(dividendoStr[posicionEnDividendo]);

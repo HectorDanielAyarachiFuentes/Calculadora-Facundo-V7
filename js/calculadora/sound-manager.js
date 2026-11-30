@@ -20,6 +20,7 @@ class SoundManager {
     }
 
     preloadSounds() {
+        if (typeof Audio === 'undefined') return;
         for (const key in this.soundPaths) {
             this.sounds[key] = new Audio(this.soundPaths[key]);
             this.sounds[key].volume = 0.4; // Ajusta el volumen para que no sea muy alto.
@@ -27,9 +28,16 @@ class SoundManager {
     }
 
     playSound(soundName) {
-        if (!this.isMuted && this.sounds[soundName]) {
+        if (!this.isMuted && this.sounds[soundName] && typeof this.sounds[soundName].play === 'function') {
             this.sounds[soundName].currentTime = 0; // Rebobina para poder reproducir rápidamente.
-            this.sounds[soundName].play().catch(e => console.warn(`No se pudo reproducir el sonido '${soundName}':`, e.message));
+            try {
+                const playPromise = this.sounds[soundName].play();
+                if (playPromise && typeof playPromise.catch === 'function') {
+                    playPromise.catch(e => console.warn(`No se pudo reproducir el sonido '${soundName}':`, e.message));
+                }
+            } catch (e) {
+                console.warn(`No se pudo reproducir el sonido '${soundName}':`, e.message);
+            }
         }
     }
 

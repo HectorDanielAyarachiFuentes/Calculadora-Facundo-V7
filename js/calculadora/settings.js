@@ -18,8 +18,12 @@ class SettingsManager {
     }
 
     loadSettings() {
-        const saved = localStorage.getItem(this.SETTINGS_KEY);
-        return saved ? { ...this.defaultSettings, ...JSON.parse(saved) } : { ...this.defaultSettings };
+        try {
+            const saved = localStorage.getItem(this.SETTINGS_KEY);
+            return saved ? { ...this.defaultSettings, ...JSON.parse(saved) } : { ...this.defaultSettings };
+        } catch {
+            return { ...this.defaultSettings };
+        }
     }
 
     saveSettings() {

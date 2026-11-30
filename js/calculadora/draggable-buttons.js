@@ -97,13 +97,19 @@ function savePosition(draggable) {
 }
 
 function loadPosition(draggable) {
-    const savedPosition = localStorage.getItem(STORAGE_KEY_PREFIX + draggable.id);
-    if (savedPosition) {
-        const { top, left } = JSON.parse(savedPosition);
-        draggable.el.style.position = 'fixed';
-        draggable.el.style.top = top;
-        draggable.el.style.left = left;
-        draggable.el.style.right = 'auto'; // Sobrescribir CSS que use 'right'
+    try {
+        const savedPosition = localStorage.getItem(STORAGE_KEY_PREFIX + draggable.id);
+        if (savedPosition) {
+            const { top, left } = JSON.parse(savedPosition);
+            if (typeof top === 'string' && typeof left === 'string') {
+                draggable.el.style.position = 'fixed';
+                draggable.el.style.top = top;
+                draggable.el.style.left = left;
+                draggable.el.style.right = 'auto'; // Sobrescribir CSS que use 'right'
+            }
+        }
+    } catch {
+        localStorage.removeItem(STORAGE_KEY_PREFIX + draggable.id);
     }
 }
 

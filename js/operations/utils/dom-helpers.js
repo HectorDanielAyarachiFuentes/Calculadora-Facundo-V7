@@ -2,7 +2,8 @@
 "use strict";
 
 export const esperar = ms => {
-    const speedMultiplier = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--animation-speed-multiplier')) || 1;
+    const rawMultiplier = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--animation-speed-multiplier'));
+    const speedMultiplier = Number.isNaN(rawMultiplier) ? 1 : Math.max(0, rawMultiplier);
     return new Promise(res => setTimeout(res, ms * speedMultiplier));
 };
 
@@ -77,7 +78,7 @@ export function crearFlechaLlevada(left, top, width, height) {
 
     s.appendChild(h);
 
-    const l = h.getTotalLength();
+    const l = typeof h.getTotalLength === 'function' ? h.getTotalLength() : 0;
     h.style.strokeDasharray = l;
     h.style.strokeDashoffset = l;
     h.style.transition = "stroke-dashoffset .8s cubic-bezier(0.68, -0.55, 0.27, 1.55)";

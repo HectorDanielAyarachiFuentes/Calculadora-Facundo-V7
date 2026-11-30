@@ -441,7 +441,6 @@ class FormalMode {
         }
 
         // Parte Decimal
-        const startDecimalX = currentX;
         let decimalDigitsContent = '';
         let decimalLabelsContent = '';
         const decimalPlaces = NumberConverter._decimalPlaces;
